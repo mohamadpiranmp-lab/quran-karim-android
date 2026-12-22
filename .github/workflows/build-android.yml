@@ -1,0 +1,57 @@
+
+name: Build Quran Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Extract Quran project
+        run: |
+          unzip -q quran-android-capacitor-ready.zip -d .
+          ls -la quran-android-project
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Install dependencies
+        working-directory: quran-android-project
+        run: npm install
+
+      - name: Add Android
+        working-directory: quran-android-project
+        run: npx cap add android
+
+      - name: Sync Android
+        working-directory: quran-android-project
+        run: npx cap sync android
+
+      - name: Build APK
+        working-directory: quran-android-project/android
+        run: chmod +x gradlew && ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Quran-Karim-APK
+          path: quran-android-project/android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 14
